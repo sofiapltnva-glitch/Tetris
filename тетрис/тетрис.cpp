@@ -39,6 +39,26 @@ Piece createPiece(int shapeType) {
   return piece;
 }
 
+bool canPlace(const Piece& piece) {
+  for (const Point& cell : piece.cells) {
+    int row = piece.centerRow + cell.row;
+    int col = piece.centerCol + cell.col;
+    bool outOfField = row < 0 || row >= FIELD_HEIGHT || col < 0 || col >= FIELD_WIDTH;
+    if (outOfField || field[row][col] != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool tryReplace(Piece& currentPiece, const Piece& newPiece) {
+  if (!canPlace(newPiece)) {
+    return false;
+  }
+  currentPiece = newPiece;
+  return true;
+}
+
 void drawField(const Piece& piece, int removedRows) {
   char screen[FIELD_HEIGHT][FIELD_WIDTH + 1];
   for (int row = 0; row < FIELD_HEIGHT; ++row) {
@@ -59,6 +79,13 @@ void drawField(const Piece& piece, int removedRows) {
 int main() {
   srand(time(0));
   Piece currentPiece = createPiece(rand() % SHAPE_COUNT);
+
+  for (int step = 0; step < 15; ++step) {
+    Piece movedPiece = currentPiece;
+    --movedPiece.centerCol;
+    tryReplace(currentPiece, movedPiece);
+  }
+
   drawField(currentPiece, 0);
   return 0;
 }

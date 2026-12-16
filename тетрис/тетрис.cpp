@@ -7,13 +7,14 @@ using namespace std;
 const int FIELD_WIDTH = 10;
 const int FIELD_HEIGHT = 20;
 const int SHAPE_COUNT = 3;
+const int SQUARE_SHAPE = 1;
 
 struct Point {
   int row;
   int col;
 };
 
-const Point SHAPES[SHAPE_COUNT][4] = {
+Point SHAPES[SHAPE_COUNT][4] = {
     { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 0, 2 } },
     { { 0, 0 },{ 0, 1 },{ 1, 0 },{ 1, 1 } },
     { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 1, 0 } }
@@ -39,8 +40,8 @@ Piece createPiece(int shapeType) {
   return piece;
 }
 
-bool canPlace(const Piece& piece) {
-  for (const Point& cell : piece.cells) {
+bool canPlace(Piece piece) {
+  for (Point cell : piece.cells) {
     int row = piece.centerRow + cell.row;
     int col = piece.centerCol + cell.col;
     bool outOfField = row < 0 || row >= FIELD_HEIGHT || col < 0 || col >= FIELD_WIDTH;
@@ -51,7 +52,7 @@ bool canPlace(const Piece& piece) {
   return true;
 }
 
-bool tryReplace(Piece& currentPiece, const Piece& newPiece) {
+bool tryReplace(Piece& currentPiece, Piece newPiece) {
   if (!canPlace(newPiece)) {
     return false;
   }
@@ -59,7 +60,7 @@ bool tryReplace(Piece& currentPiece, const Piece& newPiece) {
   return true;
 }
 
-void drawField(const Piece& piece, int removedRows) {
+void drawField(Piece piece, int removedRows) {
   char screen[FIELD_HEIGHT][FIELD_WIDTH + 1];
   for (int row = 0; row < FIELD_HEIGHT; ++row) {
     for (int col = 0; col < FIELD_WIDTH; ++col) {
@@ -67,25 +68,49 @@ void drawField(const Piece& piece, int removedRows) {
     }
     screen[row][FIELD_WIDTH] = '\0';
   }
-  for (const Point& cell : piece.cells) {
+  for (Point cell : piece.cells) {
     screen[piece.centerRow + cell.row][piece.centerCol + cell.col] = '@';
   }
   for (int row = 0; row < FIELD_HEIGHT; ++row) {
     cout << screen[row] << "\n";
   }
-  cout << "Removed rows: " << removedRows << "\n";
+  cout << "Removed rows: " << removedRows << "\n"
+    << "a - left, d - right, w - rotate, s - skip\n";
 }
 
 int main() {
   srand(time(0));
   Piece currentPiece = createPiece(rand() % SHAPE_COUNT);
 
-  for (int step = 0; step < 15; ++step) {
-    Piece movedPiece = currentPiece;
-    --movedPiece.centerCol;
-    tryReplace(currentPiece, movedPiece);
-  }
+  while (true) {
+    drawField(currentPiece, 0);
+    cout << "Command: ";
+    char command;
+    if (!(cin >> command)) {
+      break;
+    }
 
-  drawField(currentPiece, 0);
+    Piece movedPiece = currentPiece;
+    if (command == 'a') {
+      --movedPiece.centerCol;
+    }
+    else if (command == 'd') {
+      ++movedPiece.centerCol;
+    }
+    else if (command == 'w' && currentPiece.shapeType != SQUARE_SHAPE) {
+      for (int i = 0; i < 4; ++i) {
+        movedPiece.cells[i].row = currentPiece.cells[i].col;
+        movedPiece.cells[i].col = -currentPiece.cells[i].row;
+      }
+    }
+    tryReplace(currentPiece, movedPiece);
+
+    Piece loweredPiece = currentPiece;
+    ++loweredPiece.centerRow;
+    if (!tryReplace(currentPiece, loweredPiece)) {
+      cout << "Piece cannot move down\n";
+      break;
+    }
+  }
   return 0;
 }

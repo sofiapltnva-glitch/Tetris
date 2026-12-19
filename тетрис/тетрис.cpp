@@ -60,6 +60,39 @@ bool tryReplace(Piece& currentPiece, Piece newPiece) {
   return true;
 }
 
+void lockPiece(Piece piece) {
+  for (Point cell : piece.cells) {
+    field[piece.centerRow + cell.row][piece.centerCol + cell.col] = 1;
+  }
+}
+
+int removeFullRows() {
+  int removedCount = 0;
+  int row = FIELD_HEIGHT - 1;
+  while (row >= 0) {
+    bool isFull = true;
+    for (int col = 0; col < FIELD_WIDTH; ++col) {
+      if (field[row][col] == 0) {
+        isFull = false;
+      }
+    }
+    if (!isFull) {
+      --row;
+      continue;
+    }
+    for (int upperRow = row; upperRow > 0; --upperRow) {
+      for (int col = 0; col < FIELD_WIDTH; ++col) {
+        field[upperRow][col] = field[upperRow - 1][col];
+      }
+    }
+    for (int col = 0; col < FIELD_WIDTH; ++col) {
+      field[0][col] = 0;
+    }
+    ++removedCount;
+  }
+  return removedCount;
+}
+
 void drawField(Piece piece, int removedRows) {
   char screen[FIELD_HEIGHT][FIELD_WIDTH + 1];
   for (int row = 0; row < FIELD_HEIGHT; ++row) {
@@ -80,10 +113,11 @@ void drawField(Piece piece, int removedRows) {
 
 int main() {
   srand(time(0));
+  int removedRows = 0;
   Piece currentPiece = createPiece(rand() % SHAPE_COUNT);
 
   while (true) {
-    drawField(currentPiece, 0);
+    drawField(currentPiece, removedRows);
     cout << "Command: ";
     char command;
     if (!(cin >> command)) {
@@ -108,8 +142,9 @@ int main() {
     Piece loweredPiece = currentPiece;
     ++loweredPiece.centerRow;
     if (!tryReplace(currentPiece, loweredPiece)) {
-      cout << "Piece cannot move down\n";
-      break;
+      lockPiece(currentPiece);
+      removedRows += removeFullRows();
+      currentPiece = createPiece(rand() % SHAPE_COUNT);
     }
   }
   return 0;

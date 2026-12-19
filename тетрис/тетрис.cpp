@@ -6,7 +6,7 @@ using namespace std;
 
 const int FIELD_WIDTH = 10;
 const int FIELD_HEIGHT = 20;
-const int SHAPE_COUNT = 3;
+const int SHAPE_COUNT = 4;
 const int SQUARE_SHAPE = 1;
 
 struct Point {
@@ -17,7 +17,8 @@ struct Point {
 Point SHAPES[SHAPE_COUNT][4] = {
     { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 0, 2 } },
     { { 0, 0 },{ 0, 1 },{ 1, 0 },{ 1, 1 } },
-    { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 1, 0 } }
+    { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 1, 0 } },
+    { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 1, -1 } }
 };
 
 int field[FIELD_HEIGHT][FIELD_WIDTH];

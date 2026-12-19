@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="тетрис/тетрис.vcxproj" Id="fc574546-710e-4896-9195-241383e84e22" />
+</Solution>

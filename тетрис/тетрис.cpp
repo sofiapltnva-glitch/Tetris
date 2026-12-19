@@ -21,8 +21,6 @@ Point SHAPES[SHAPE_COUNT][4] = {
     { { 0, -1 },{ 0, 0 },{ 0, 1 },{ 1, -1 } }
 };
 
-int field[FIELD_HEIGHT][FIELD_WIDTH];
-
 struct Piece {
   int shapeType;
   int centerRow;
@@ -30,11 +28,10 @@ struct Piece {
   Point cells[4];
 };
 
+int field[FIELD_HEIGHT][FIELD_WIDTH];
+
 Piece createPiece(int shapeType) {
-  Piece piece;
-  piece.shapeType = shapeType;
-  piece.centerRow = 1;
-  piece.centerCol = 4;
+  Piece piece = { shapeType, 1, 4 };
   for (int i = 0; i < 4; ++i) {
     piece.cells[i] = SHAPES[shapeType][i];
   }
@@ -45,20 +42,25 @@ bool canPlace(Piece piece) {
   for (Point cell : piece.cells) {
     int row = piece.centerRow + cell.row;
     int col = piece.centerCol + cell.col;
-    bool outOfField = row < 0 || row >= FIELD_HEIGHT || col < 0 || col >= FIELD_WIDTH;
-    if (outOfField || field[row][col] != 0) {
+    if (row < 0 || row >= FIELD_HEIGHT || col < 0 || col >= FIELD_WIDTH) {
+      return false;
+    }
+    if (field[row][col] != 0) {
       return false;
     }
   }
   return true;
 }
 
-bool tryReplace(Piece& currentPiece, Piece newPiece) {
-  if (!canPlace(newPiece)) {
-    return false;
+void rotatePiece(Piece& piece) {
+  if (piece.shapeType == SQUARE_SHAPE) {
+    return;
   }
-  currentPiece = newPiece;
-  return true;
+  for (int i = 0; i < 4; ++i) {
+    int oldRow = piece.cells[i].row;
+    piece.cells[i].row = piece.cells[i].col;
+    piece.cells[i].col = -oldRow;
+  }
 }
 
 void lockPiece(Piece piece) {
@@ -67,46 +69,57 @@ void lockPiece(Piece piece) {
   }
 }
 
+bool isRowFull(int row) {
+  for (int col = 0; col < FIELD_WIDTH; ++col) {
+    if (field[row][col] == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 int removeFullRows() {
-  int removedCount = 0;
-  int row = FIELD_HEIGHT - 1;
-  while (row >= 0) {
-    bool isFull = true;
-    for (int col = 0; col < FIELD_WIDTH; ++col) {
-      if (field[row][col] == 0) {
-        isFull = false;
-      }
-    }
-    if (!isFull) {
-      --row;
-      continue;
-    }
-    for (int upperRow = row; upperRow > 0; --upperRow) {
+  int targetRow = FIELD_HEIGHT - 1;
+  for (int row = FIELD_HEIGHT - 1; row >= 0; --row) {
+    if (!isRowFull(row)) {
       for (int col = 0; col < FIELD_WIDTH; ++col) {
-        field[upperRow][col] = field[upperRow - 1][col];
+        field[targetRow][col] = field[row][col];
       }
+      --targetRow;
     }
+  }
+  int removedCount = targetRow + 1;
+  for (int row = 0; row <= targetRow; ++row) {
     for (int col = 0; col < FIELD_WIDTH; ++col) {
-      field[0][col] = 0;
+      field[row][col] = 0;
     }
-    ++removedCount;
   }
   return removedCount;
 }
 
+bool isPieceCell(Piece piece, int row, int col) {
+  for (Point cell : piece.cells) {
+    if (piece.centerRow + cell.row == row && piece.centerCol + cell.col == col) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void drawField(Piece piece, int removedRows) {
-  char screen[FIELD_HEIGHT][FIELD_WIDTH + 1];
   for (int row = 0; row < FIELD_HEIGHT; ++row) {
     for (int col = 0; col < FIELD_WIDTH; ++col) {
-      screen[row][col] = field[row][col] ? '#' : '.';
+      if (isPieceCell(piece, row, col)) {
+        cout << '@';
+      }
+      else if (field[row][col] != 0) {
+        cout << '#';
+      }
+      else {
+        cout << '.';
+      }
     }
-    screen[row][FIELD_WIDTH] = '\0';
-  }
-  for (Point cell : piece.cells) {
-    screen[piece.centerRow + cell.row][piece.centerCol + cell.col] = '@';
-  }
-  for (int row = 0; row < FIELD_HEIGHT; ++row) {
-    cout << screen[row] << "\n";
+    cout << "\n";
   }
   cout << "Removed rows: " << removedRows << "\n"
     << "a - left, d - right, w - rotate, s - skip\n";
@@ -115,41 +128,43 @@ void drawField(Piece piece, int removedRows) {
 int main() {
   srand(time(0));
   int removedRows = 0;
-  Piece currentPiece = createPiece(rand() % SHAPE_COUNT);
+  Piece piece = createPiece(rand() % SHAPE_COUNT);
 
   while (true) {
-    drawField(currentPiece, removedRows);
+    drawField(piece, removedRows);
     cout << "Command: ";
     char command;
     if (!(cin >> command)) {
       break;
     }
 
-    Piece movedPiece = currentPiece;
+    Piece moved = piece;
     if (command == 'a') {
-      --movedPiece.centerCol;
+      --moved.centerCol;
     }
     else if (command == 'd') {
-      ++movedPiece.centerCol;
+      ++moved.centerCol;
     }
-    else if (command == 'w' && currentPiece.shapeType != SQUARE_SHAPE) {
-      for (int i = 0; i < 4; ++i) {
-        movedPiece.cells[i].row = currentPiece.cells[i].col;
-        movedPiece.cells[i].col = -currentPiece.cells[i].row;
-      }
+    else if (command == 'w') {
+      rotatePiece(moved);
     }
-    tryReplace(currentPiece, movedPiece);
+    if (canPlace(moved)) {
+      piece = moved;
+    }
 
-    Piece loweredPiece = currentPiece;
-    ++loweredPiece.centerRow;
-    if (!tryReplace(currentPiece, loweredPiece)) {
-      lockPiece(currentPiece);
-      removedRows += removeFullRows();
-      currentPiece = createPiece(rand() % SHAPE_COUNT);
-      if (!canPlace(currentPiece)) {
-        cout << "Game over! Removed rows: " << removedRows << "\n";
-        break;
-      }
+    Piece lowered = piece;
+    ++lowered.centerRow;
+    if (canPlace(lowered)) {
+      piece = lowered;
+      continue;
+    }
+
+    lockPiece(piece);
+    removedRows += removeFullRows();
+    piece = createPiece(rand() % SHAPE_COUNT);
+    if (!canPlace(piece)) {
+      cout << "Game over! Removed rows: " << removedRows << "\n";
+      break;
     }
   }
   return 0;

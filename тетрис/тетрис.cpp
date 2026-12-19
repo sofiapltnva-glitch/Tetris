@@ -145,6 +145,10 @@ int main() {
       lockPiece(currentPiece);
       removedRows += removeFullRows();
       currentPiece = createPiece(rand() % SHAPE_COUNT);
+      if (!canPlace(currentPiece)) {
+        cout << "Game over! Removed rows: " << removedRows << "\n";
+        break;
+      }
     }
   }
   return 0;
